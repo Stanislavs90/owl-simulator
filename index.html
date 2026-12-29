@@ -765,7 +765,7 @@ function groundLand(){const y=surf(P.pos.x,P.pos.z);if(pondD(P.pos.x,P.pos.z)<1.
 
 function stepOwl(dt){
  P.prev.copy(P.pos);P.t+=dt;const sp=owl.sp,o={up:0,fold:0,strike:0,carry:P.prey?1:0,fan:.12,flap:0,rate:17/Math.sqrt(sp.size),dihed:.04,alert:P.listen,pup:.6};
- const kx=(I.keys.KeyD||I.keys.ArrowRight?1:0)-(I.keys.KeyA||I.keys.ArrowLeft?1:0)+I.x,ky=(I.keys.KeyW||I.keys.ArrowUp?1:0)-(I.keys.KeyS||I.keys.ArrowDown?1:0)+I.y,flapIn=I.flap||I.keys.Space;
+ const kx=(I.keys.KeyD||I.keys.ArrowRight?1:0)-(I.keys.KeyA||I.keys.ArrowLeft?1:0)+I.x,ky=(I.keys.KeyW||I.keys.ArrowUp?1:0)-(I.keys.KeyS||I.keys.ArrowDown?1:0)+I.y,flapIn=I.flap||I.keys.Space||P.tap>0;P.tap=Math.max(0,(P.tap||0)-dt); // a tap shorter than one frame still counts
  P.listen=damp(P.listen,P.listenOn?1:0,5,dt);P.food=Math.max(0,P.food-dt/330);const weak=P.food<.12?.8:1;
  if(P.mode==='perch'){
   // the head turns three quarters of a circle either way, then has to come all the way back
@@ -845,10 +845,10 @@ const playing=()=>state==='play';let state='start';
 const ACTS=[['listen','Listen','Q',()=>{P.listenOn=!P.listenOn;audio()}],['hoot','Call','H',hoot],['eat','Eat','G',eat],['pellet','Pellet','P',pellet],['bob','Bob','B',()=>{if(P.mode==='perch')P.bobT=2.4}]];
 $('bar').innerHTML=ACTS.map(a=>`<button id="b-${a[0]}">${a[1]} <kbd>${a[2]}</kbd></button>`).join('');ACTS.forEach(a=>{$('b-'+a[0]).onclick=()=>{a[3]();$('view').focus({preventScroll:true})}});
 $('prompt').onclick=()=>doPrompt();function doPrompt(){if(P.mode==='perch'){if(P.at?.nest&&P.prey)feed()}else if(P.near)land(P.near)}
-addEventListener('keydown',e=>{if(!playing()||e.target.tagName==='INPUT')return;const k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&!(k==='Space'&&e.target.tagName==='BUTTON'&&e.target.id!=='view'&&false))e.preventDefault();if(e.repeat)return;I.keys[k]=1;const a=ACTS.find(a=>'Key'+a[2]===k);if(a&&!$('b-'+a[0]).hidden)a[3]();if(k==='KeyE')strike();if(k==='KeyF'){P.mode==='perch'&&!(P.at?.nest&&P.prey)?takeoff():doPrompt()}if(k==='KeyM')$('mute').click()});
+addEventListener('keydown',e=>{if(!playing()||e.target.tagName==='INPUT')return;const k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k)&&!(k==='Space'&&e.target.tagName==='BUTTON'&&e.target.id!=='view'&&false))e.preventDefault();if(e.repeat)return;I.keys[k]=1;if(k==='Space')P.tap=.18;const a=ACTS.find(a=>'Key'+a[2]===k);if(a&&!$('b-'+a[0]).hidden)a[3]();if(k==='KeyE')strike();if(k==='KeyF'){P.mode==='perch'&&!(P.at?.nest&&P.prey)?takeoff():doPrompt()}if(k==='KeyM')$('mute').click()});
 addEventListener('keyup',e=>{I.keys[e.code]=0});addEventListener('blur',()=>{I.keys={};I.flap=false});
 $('hitT').addEventListener('pointerdown',e=>{e.preventDefault();strike()});
-const ft=$('flapT');ft.addEventListener('pointerdown',e=>{e.preventDefault();ft.setPointerCapture(e.pointerId);I.flap=true});for(const n of['pointerup','pointercancel','lostpointercapture'])ft.addEventListener(n,()=>I.flap=false);
+const ft=$('flapT');ft.addEventListener('pointerdown',e=>{e.preventDefault();ft.setPointerCapture(e.pointerId);I.flap=true;P.tap=.18});for(const n of['pointerup','pointercancel','lostpointercapture'])ft.addEventListener(n,()=>I.flap=false);
 {const s=$('stick'),n=s.firstElementChild;const mv=e=>{const r=s.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}n.style.transform=`translate(${x*38}px,${y*38}px)`;const dz=v=>Math.abs(v)<.12?0:(v-Math.sign(v)*.12)/.88;I.x=dz(x);I.y=-dz(y)};
  s.addEventListener('pointerdown',e=>{e.preventDefault();s.setPointerCapture(e.pointerId);s.on=1;mv(e)});s.addEventListener('pointermove',e=>s.on&&mv(e));for(const k of['pointerup','pointercancel'])s.addEventListener(k,()=>{s.on=0;I.x=I.y=0;n.style.transform=''})}
 {const v=$('view'),pt=new Map();let pinch=0;v.addEventListener('pointerdown',e=>{if(!playing())return;v.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);CAM.drag=true});
