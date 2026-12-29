@@ -33,10 +33,11 @@ A night lasts about nine minutes.
 | G | Eat |
 | P | Cough up a pellet |
 | B | Bob your head |
+| I | Invert up and down |
 | M | Sound on or off |
 | Drag / scroll | Look around / zoom |
 
-Phones and tablets get a joystick and buttons, plus an Invert button that swaps the stick's up and down.
+Phones and tablets get a joystick and buttons. The Invert button swaps up and down for the stick and the keys.
 
 ## How it works
 
