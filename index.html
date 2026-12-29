@@ -82,10 +82,12 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--moon);color:#282240;bord
 #aim,#home{position:fixed;left:0;top:0;pointer-events:none;will-change:transform}
 #aim{width:52px;height:52px;margin:-26px 0 0 -26px;color:var(--moon)}#aim.hot{color:#ff8a5e}
 #home{font-size:14px;font-weight:700;background:#282240d9;border-radius:20px;padding:4px 10px;white-space:nowrap}
-#stick,#flapT,#hitT{display:none}
+#stick,#flapT,#hitT,#inv{display:none}
 @media(pointer:coarse){
  #stick{display:block;position:fixed;left:18px;bottom:78px;width:128px;height:128px;border-radius:50%;background:#28224099;touch-action:none}
  #stick i{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:var(--moon)}
+ #inv{display:grid;place-items:center;gap:1px;position:fixed;left:154px;bottom:78px;width:54px;height:54px;padding:6px 0 5px;font-size:13px;line-height:1;font-weight:700;border-radius:14px;background:var(--sky)}
+ #inv svg{display:block;width:22px;height:22px}#inv[aria-pressed=true]{background:var(--moon);color:#282240}
  #flapT,#hitT{display:block;position:fixed;border-radius:50%;font-weight:800;touch-action:none;padding:0}
  #flapT{right:18px;bottom:82px;width:94px;height:94px;background:var(--moon);color:#282240}
  #hitT{right:104px;bottom:150px;width:74px;height:74px;background:var(--sky2)}#hitT.hot{background:var(--rust);color:#fff}
@@ -106,7 +108,7 @@ kbd{font:700 13px/1 Figtree,sans-serif;background:var(--moon);color:#282240;bord
   <div id="hint"></div>
   <button id="prompt" hidden></button>
   <div id="bar"></div>
-  <div id="stick" aria-hidden="true"><i></i></div><button id="hitT">Strike</button><button id="flapT">Flap</button>
+  <div id="stick" aria-hidden="true"><i></i></div><button id="inv" aria-pressed="false" aria-label="Invert the stick's up and down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V4M3 8l4-4 4 4M17 4v16M13 16l4 4 4-4"/></svg>Invert</button><button id="hitT">Strike</button><button id="flapT">Flap</button>
 </div>
 <section id="dawn" class="card" role="dialog" aria-labelledby="dawnh" hidden><h2 id="dawnh"></h2><dl id="tale"></dl><button id="sleep" class="go">Sleep until dusk</button></section>
 <div id="toast" role="status"></div>
@@ -640,7 +642,7 @@ function setSky(t,L){
 }
 
 /* ---------- sound: every call and rustle is synthesised ---------- */
-const S={kind:'barn',name:'',done:{},mute:false,fed:0,night:1,best:0};
+const S={kind:'barn',name:'',done:{},mute:false,inv:false,fed:0,night:1,best:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('owl-sim')||'{}'))}catch(e){}
 if(!KIND.some(k=>k.id===S.kind))S.kind='barn';
 const save=()=>{try{localStorage.setItem('owl-sim',JSON.stringify(S))}catch(e){}};
@@ -719,7 +721,7 @@ const TIPS={perch:coarse?'Tap Flap to take off. Push the stick up to climb, down
  feed:'Carry it home. The owlets are in the lit loft at the top of the red barn.'};
 let toastT=0;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('show');toastT=2.8};
 function done(id){if(S.done[id])return;S.done[id]=1;const g=GOALS.find(g=>g[0]===id);toast(g[1]+': done');sfx.ding();drawGoals();save()}
-function drawGoals(){$('list').innerHTML=GOALS.map(g=>`<li class="${S.done[g[0]]?'done':''}">${g[1]}${g[0]==='brood'&&S.fed<NEED?`, ${S.fed} so far`:''}</li>`).join('');$('tally').textContent=GOALS.filter(g=>S.done[g[0]]).length+' of '+GOALS.length;const n=['perch','listen','catch','feed'].find(k=>!S.done[k]);$('hint').textContent=n?TIPS[n]:'';$('hint').hidden=!n}
+function drawGoals(){$('list').innerHTML=GOALS.map(g=>`<li class="${S.done[g[0]]?'done':''}">${g[1]}${g[0]==='brood'&&S.fed<NEED?`, ${S.fed} so far`:''}</li>`).join('');$('tally').textContent=GOALS.filter(g=>S.done[g[0]]).length+' of '+GOALS.length;const n=['perch','listen','catch','feed'].find(k=>!S.done[k]);$('hint').textContent=!n?'':coarse&&S.inv?TIPS[n].replace('up to climb, down to dive','down to climb, up to dive'):TIPS[n];$('hint').hidden=!n}
 
 /* ---------- you ---------- */
 const P={mode:'perch',pos:V(),vel:V(),yaw:0,pitch:0,roll:0,v:0,noise:0,listen:0,listenOn:false,prey:null,meal:null,mealT:0,meals:0,food:.7,wing:1,hy:0,hyT:0,hp:0,lock:null,near:null,at:null,t:0,glide:0,flapT:0,bobT:0,singT:0,caught:0,fedNow:0,bestGlide:0,through:null,prev:V(),turn:0};
@@ -849,12 +851,13 @@ addEventListener('keydown',e=>{if(!playing()||e.target.tagName==='INPUT')return;
 addEventListener('keyup',e=>{I.keys[e.code]=0});addEventListener('blur',()=>{I.keys={};I.flap=false});
 $('hitT').addEventListener('pointerdown',e=>{e.preventDefault();strike()});
 const ft=$('flapT');ft.addEventListener('pointerdown',e=>{e.preventDefault();ft.setPointerCapture(e.pointerId);I.flap=true;P.tap=.18});for(const n of['pointerup','pointercancel','lostpointercapture'])ft.addEventListener(n,()=>I.flap=false);
-{const s=$('stick'),n=s.firstElementChild;const mv=e=>{const r=s.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}n.style.transform=`translate(${x*38}px,${y*38}px)`;const dz=v=>Math.abs(v)<.12?0:(v-Math.sign(v)*.12)/.88;I.x=dz(x);I.y=-dz(y)};
+{const s=$('stick'),n=s.firstElementChild;const mv=e=>{const r=s.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}n.style.transform=`translate(${x*38}px,${y*38}px)`;const dz=v=>Math.abs(v)<.12?0:(v-Math.sign(v)*.12)/.88;I.x=dz(x);I.y=dz(y)*(S.inv?1:-1)};
  s.addEventListener('pointerdown',e=>{e.preventDefault();s.setPointerCapture(e.pointerId);s.on=1;mv(e)});s.addEventListener('pointermove',e=>s.on&&mv(e));for(const k of['pointerup','pointercancel'])s.addEventListener(k,()=>{s.on=0;I.x=I.y=0;n.style.transform=''})}
 {const v=$('view'),pt=new Map();let pinch=0;v.addEventListener('pointerdown',e=>{if(!playing())return;v.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);CAM.drag=true});
  v.addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size>1){const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)CAM.dist=clamp(CAM.dist*pinch/d,.55,2.4);pinch=d;return}
   if(P.mode==='perch'&&!CAM.free&&Math.hypot(dx,dy)>1){CAM.free=true;CAM.fy=P.yaw+P.hy}CAM.ox-=dx*.0062;CAM.oy=clamp(CAM.oy+dy*.005,-1.1,1.2);CAM.idle=0});
  for(const k of['pointerup','pointercancel'])v.addEventListener(k,e=>{pt.delete(e.pointerId);pinch=0;if(!pt.size){CAM.drag=false;CAM.idle=0}});v.addEventListener('wheel',e=>{e.preventDefault();CAM.dist=clamp(CAM.dist*Math.exp(e.deltaY*.001),.55,2.4)},{passive:false})}
+$('inv').setAttribute('aria-pressed',S.inv);$('inv').onclick=()=>{S.inv=!S.inv;$('inv').setAttribute('aria-pressed',S.inv);save();drawGoals();toast(S.inv?'Inverted: pull down to climb, push up to dive.':'Normal: push up to climb, pull down to dive.')};
 $('mute').onclick=()=>{S.mute=!S.mute;audio();if(master)master.gain.value=S.mute?0:.9;$('mute').textContent=S.mute?'Sound on':'Sound off';save()};$('mute').textContent=S.mute?'Sound on':'Sound off';
 $('again').onclick=()=>{S.done={};S.fed=0;S.night=1;save();family();drawGoals();begin(0)};
 $('change').onclick=()=>{state='start';P.listenOn=false;release();$('hud').hidden=true;$('start').hidden=false;sit(START,START.yaw);night.t=.1};

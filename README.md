@@ -36,7 +36,7 @@ A night lasts about nine minutes.
 | M | Sound on or off |
 | Drag / scroll | Look around / zoom |
 
-Phones and tablets get a joystick and buttons.
+Phones and tablets get a joystick and buttons, plus an Invert button that swaps the stick's up and down.
 
 ## How it works
 
